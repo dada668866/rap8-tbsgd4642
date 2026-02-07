@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>酸奶单词 - 趣味背单词</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 配置Tailwind -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#10B981',
+            accent: '#F59E0B',
+            dark: '#1E293B',
+            light: '#F8FAFC'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-shadow {
+        box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.1), 0 8px 10px -6px rgba(59, 130, 246, 0.1);
+      }
+      .card-hover {
+        transition: all 0.3s ease;
+      }
+      
+      /* 为单词卡片添加平滑的过渡效果 */
+      #word-card {
+        transition: opacity 0.2s ease-in-out;
+        will-change: opacity;
+      }
+      .card-hover:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 25px -5px rgba(59, 130, 246, 0.15), 0 8px 10px -6px rgba(59, 130, 246, 0.15);
+      }
+      .text-gradient {
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+        background-image: linear-gradient(45deg, #3B82F6, #10B981);
+      }
+      .btn-bounce {
+        transition: transform 0.2s ease;
+      }
+      .btn-bounce:active {
+        transform: scale(0.95);
+      }
+      
+      /* 移动端句号自动换行 */
+      .mobile-break-after-period {
+        /* 默认情况下不做特殊处理 */
+      }
+      
+      /* 为桌面端和移动端都增加洗脑记忆和Rap记忆的行间距 */
+      #mixed-sentence, #rap-sentence {
+        line-height: 1.8; /* 增加行间距，使每行之间的间距更高一些 */
+        text-align: left;
+        word-wrap: break-word;
+        white-space: pre-line; /* 保留换行但不保留多余空格 */
+      }
+      
+      @media (max-width: 640px) {
+        .mobile-break-after-period {
+          white-space: pre-wrap;
+          text-align: left; /* 确保文本左对齐 */
+        }
+        
+        /* 在句号后添加换行 */
+        .mobile-break-after-period::after {
+          content: "";
+        }
+        
+        /* 使用JavaScript处理句号后的换行，这里添加CSS辅助 */
+        .mobile-break-after-period span.period-break {
+          display: block;
+        }
+      }
+      /* 确保Font Awesome图标在所有设备上正常显示 */
+      .fa {
+        display: inline-block !important;
+        font-family: 'FontAwesome' !important;
+        font-style: normal !important;
+        font-weight: normal !important;
+        line-height: 1 !important;
+        speak: none;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        /* 确保图标大小在移动端足够清晰 */
+        font-size: inherit !important;
+      }
+      
+      /* 缩小例句、洗脑记忆和Rap记忆部分的喇叭图标 */
+      h3 > button .fa-volume-up {
+        font-size: 0.8em !important;
+        width: 1em;
+        height: 1em;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+      }
+      
+      /* 设置标题前的彩色竖线 */
+      .example-line {
+        width: 3px;
+        height: 0.9em;
+        background-color: #3B82F6; /* 蓝色 */
+        border-radius: 2px;
+        align-self: center;
+      }
+      
+      .memory-line {
+        width: 3px;
+        height: 0.9em;
+        background-color: #10B981; /* 绿色 */
+        border-radius: 2px;
+        align-self: center;
+      }
+      
+      .rap-line {
+        width: 3px;
+        height: 0.9em;
+        background-color: #F59E0B; /* 黄色 */
+        border-radius: 2px;
+        align-self: center;
+      }
+      
+      /* 移动端图标响应式优化 */
+      @media (max-width: 640px) {
+        .fa {
+          font-size: 1.2em !important;
+        }
+        
+        /* 确保标题前的图标在移动端正确显示 */
+        h3 .fa {
+          margin-right: 0.5rem;
+          width: 1.2em;
+          height: 1.2em;
+          display: flex !important;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        /* 确保喇叭按钮在移动端足够大，易于点击 */
+        button .fa-volume-up {
+          font-size: 1.3em !important;
+          width: 1.5em;
+          height: 1.5em;
+          display: flex !important;
+          align-items: center;
+          justify-content: center;
+        }
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-dark min-h-screen transition-colors duration-300">
+  <!-- 顶部导航已移除 -->
+
+  <!-- 主内容区 -->
+  <main class="container mx-auto px-4 py-8 md:py-16">
+    
+    
+    <!-- 单词卡片 -->
+    <div class="max-w-3xl mx-auto">
+      <div id="word-card" class="bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 card-shadow card-hover transition-all duration-500">
+        <!-- 单词和音标 -->
+        <div class="mb-2 word-phonetic-container">
+          <div class="word-container">
+            <h2 id="word" class="text-3xl md:text-4xl font-bold text-gray-800 dark:text-white"></h2>
+          </div>
+          <div class="phonetic-container">
+            <span id="phonetic" class="text-gray-500 dark:text-gray-400 italic mr-2"></span>
+            <button onclick="speakWord()" class="text-primary hover:text-primary/80 transition-colors btn-bounce inline-block">
+              <i class="fa fa-volume-up"></i>
+            </button>
+          </div>
+        </div>
+        <style>
+          /* 默认桌面端样式 */
+          .word-phonetic-container {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+          }
+          
+          /* 移动端样式：将音标和喇叭图标移到单词下方 */
+          @media (max-width: 767px) {
+            .word-phonetic-container {
+              flex-direction: column;
+              align-items: flex-start;
+            }
+            .phonetic-container {
+              margin-top: 0.5rem;
+            }
+          }
+        </style>
+        
+        <!-- 单词释义 -->
+        <div class="mb-6">
+          <div id="part-of-speech"></div>
+        </div>
+        
+        <!-- 例句 -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-3 flex items-center">
+            <span class="example-line mr-2"></span>例句
+            <button onclick="speakExample()" class="text-primary hover:text-primary/80 transition-colors btn-bounce ml-2">
+              <i class="fa fa-volume-up"></i>
+            </button>
+          </h3>
+          <div class="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl">
+            <p id="example-sentence" class="text-gray-800 dark:text-gray-200 mb-2"></p>
+            <p id="example-translation" class="text-gray-600 dark:text-gray-400 text-sm"></p>
+          </div>
+        </div>
+        
+        <!-- 中英文结合语句 -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-3 flex items-center">
+            <span class="memory-line mr-2"></span>洗脑记忆
+            <button onclick="speakMixedSentence()" class="text-secondary hover:text-secondary/80 transition-colors btn-bounce ml-2">
+              <i class="fa fa-volume-up"></i>
+            </button>
+          </h3>
+          <p id="mixed-sentence" class="text-sm text-gray-800 dark:text-gray-200 bg-secondary/5 p-4 rounded-xl"></p>
+        </div>
+        
+        <!-- Rap语句 -->
+        <div>
+          <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-3 flex items-center">
+            <span class="rap-line mr-2"></span>Rap记忆
+            <button onclick="speakRapSentence()" class="text-accent hover:text-accent/80 transition-colors btn-bounce ml-2">
+              <i class="fa fa-volume-up"></i>
+            </button>
+          </h3>
+          <p id="rap-sentence" class="text-sm mobile-break-after-period text-gray-800 dark:text-gray-200 bg-accent/5 p-4 rounded-xl"></p>
+        </div>
+      </div>
+      
+      <!-- 导航按钮 -->
+      <div class="flex justify-between items-center mt-8">
+        <button id="prev-btn" class="bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-6 py-3 rounded-full shadow hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed btn-bounce">
+          <i class="fa fa-arrow-left mr-2"></i>上一个
+        </button>
+        <span id="word-counter" class="text-gray-400 dark:text-gray-500">1/10</span>
+        <button id="next-btn" class="bg-secondary text-white px-6 py-3 rounded-full shadow hover:shadow-md hover:bg-secondary/90 transition-all btn-bounce">
+          下一个<i class="fa fa-arrow-right ml-2"></i>
+        </button>
+      </div>
+    </div>
+  </main>
+  
+  <!-- 信息弹窗 -->
+  <div id="info-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 max-w-md w-full mx-4 transform transition-all">
+      <div class="flex justify-between items-start mb-4">
+        <h3 class="text-xl font-bold text-gray-800 dark:text-white">使用说明</h3>
+        <button id="close-modal" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <ul class="space-y-3 text-gray-600 dark:text-gray-300">
+        <li class="flex items-start">
+          <i class="fa fa-volume-up text-primary mt-1 mr-2"></i>
+          <span>点击喇叭图标可以朗读单词和例句</span>
+        </li>
+        <li class="flex items-start">
+          <i class="fa fa-arrow-left text-gray-500 mt-1 mr-2"></i>
+          <i class="fa fa-arrow-right text-gray-500 mt-1 mr-2"></i>
+          <span>使用箭头按钮切换单词</span>
+        </li>
+
+        <li class="flex items-start">
+          <i class="fa fa-star text-accent mt-1 mr-2"></i>
+          <span>通过趣味Rap语句和中英文洗脑内容帮助记忆单词</span>
+        </li>
+      </ul>
+      <button id="got-it-btn" class="mt-6 w-full bg-primary text-white py-3 rounded-lg hover:bg-primary/90 transition-colors btn-bounce">
+        明白了
+      </button>
+    </div>
+  </div>
+  <script>
+    // 移动端句号自动换行功能 - 重写为更直接有效的实现
+    function applyPeriodBreaks() {
+      // 只针对rap-sentence元素处理，确保直接定位到需要换行的元素
+      const rapElement = document.getElementById('rap-sentence');
+      if (!rapElement) return;
+      
+      // 获取元素当前内容
+      let content = rapElement.innerHTML;
+      
+      // 移除所有现有的br标签，避免重复添加
+      content = content.replace(/<br\s*\/?>/gi, '');
+      
+      // 先将原始换行符\n替换为空格，避免双重换行导致行间距过大
+      content = content.replace(/\n/g, ' ');
+      
+      if (window.innerWidth <= 640) {
+        // 移动端处理：在句号和波浪号后添加br标签
+        content = content.replace(/。/g, '。<br>').replace(/～/g, '～<br>');
+      }
+      
+      // 立即应用处理后的内容
+      rapElement.innerHTML = content;
+    }
+    
+    // 优化版：确保所有单词的rap记忆内容都能正确换行
+    const originalUpdateWordCard = updateWordCard;
+    updateWordCard = function(isInitialLoad) {
+      // 先调用原始函数
+      originalUpdateWordCard.call(this, isInitialLoad);
+      
+      // 增加多次延迟调用，确保DOM完全更新后应用换行
+      // 第一次调用（较短延迟）
+      setTimeout(applyPeriodBreaks, 200);
+      // 第二次调用（较长延迟，确保在所有DOM更新后）
+      setTimeout(applyPeriodBreaks, 500);
+    };
+    
+    // 页面加载完成后初始化
+    window.addEventListener('DOMContentLoaded', function() {
+      // 初始化页面
+      updateWordCard(true);
+      setupEventListeners();
+      
+      // 立即应用换行处理
+      applyPeriodBreaks();
+      // 添加延迟调用确保首次加载时内容正确
+      setTimeout(applyPeriodBreaks, 300);
+    });
+    
+    // 保留窗口大小改变时的监听
+    window.addEventListener('resize', function() {
+      setTimeout(applyPeriodBreaks, 100);
+    });
+    
+    // 添加一个简单的点击事件监听器作为备用，但限制调用频率
+    let lastClickTime = 0;
+    const clickDelay = 500; // 500ms内只执行一次
+    document.addEventListener('click', function() {
+      const currentTime = new Date().getTime();
+      if (currentTime - lastClickTime > clickDelay) {
+        applyPeriodBreaks();
+        lastClickTime = currentTime;
+      }
+    });
+    
+    // 检查是否有nextWord和prevWord函数，确保单词切换时也能触发换行
+    if (typeof nextWord === 'function') {
+      const originalNextWord = nextWord;
+      nextWord = function() {
+        originalNextWord.call(this);
+        // 切换到下一个单词后应用换行
+        setTimeout(applyPeriodBreaks, 300);
+      };
+    }
+    
+    if (typeof prevWord === 'function') {
+      const originalPrevWord = prevWord;
+      prevWord = function() {
+        originalPrevWord.call(this);
+        // 切换到上一个单词后应用换行
+        setTimeout(applyPeriodBreaks, 300);
+      };
+    }
+    
+    // 单词数据 - 特别的手工店主题
+    const vocabularyList = [
+      {
+        word: "special",
+        phonetic: "/ˈspeʃl/",
+        partOfSpeech: "adj. 特别的；特殊的；专门的",
+        example: "They prepared a special gift for her birthday.",
+        exampleCn: "他们为她的生日准备了一份特别的礼物。",
+        mixed: "今天是个<strong class='text-secondary'>special</strong>的日子，我们准备了一顿<strong class='text-secondary'>special</strong>的晚餐，来庆祝这个<strong class='text-secondary'>special</strong>的时刻。",
+        rap: "今天日子真<strong class='text-accent'>special</strong>，庆祝时刻到来临。特别晚餐暖人心，美好回忆永珍藏。"
+      },
+      {
+        word: "shop",
+        phonetic: "/ʃɒp/",
+        partOfSpeech: "n. 商店；店铺 v. 购物",
+        example: "I need to go to the shop to buy some groceries.",
+        exampleCn: "我需要去商店买些食品杂货。",
+        mixed: "街角新开了一家<strong class='text-secondary'>shop</strong>，我们周末去那家<strong class='text-secondary'>shop</strong>shop，发现那<strong class='text-secondary'>shop</strong>东西很齐全。",
+        rap: "街角新开一家<strong class='text-accent'>shop</strong>，商品齐全价格优。周末购物好去处，满足生活所需求。"
+      },
+      {
+        word: "monkey",
+        phonetic: "/ˈmʌŋki/",
+        partOfSpeech: "n. 猴子",
+        example: "The monkey in the zoo is very clever.",
+        exampleCn: "动物园里的猴子非常聪明。",
+        mixed: "森林里有只调皮的小<strong class='text-secondary'>monkey</strong>，这只<strong class='text-secondary'>monkey</strong>喜欢模仿人的动作，逗得大家直笑，真是只可爱的<strong class='text-secondary'>monkey</strong>。",
+        rap: "林中有只小<strong class='text-accent'>monkey</strong>，调皮捣蛋爱模仿。动作滑稽惹人笑，快乐氛围共分享。"
+      },
+      {
+        word: "lap",
+        phonetic: "/læp/",
+        partOfSpeech: "n. 膝上；（跑道等的）一圈 v.（水）轻拍",
+        example: "The child sat on his mother's lap listening to a story.",
+        exampleCn: "孩子坐在妈妈的膝上听故事。",
+        mixed: "小狗跑完<strong class='text-secondary'>lap</strong>后，安静地趴在我的<strong class='text-secondary'>lap</strong>上，听着湖水<strong class='text-secondary'>lap</strong>着岸边的声音。",
+        rap: "小狗跑完<strong class='text-accent'>lap</strong>，安静趴<strong class='text-accent'>lap</strong>休息。湖水轻<strong class='text-accent'>lap</strong>岸边，祥和画面暖心。"
+      },
+      {
+        word: "bubble",
+        phonetic: "/ˈbʌbəl/",
+        partOfSpeech: "n. 泡泡；气泡 v. 冒泡；沸腾",
+        example: "The children are blowing bubbles with soap water.",
+        exampleCn: "孩子们在用肥皂水吹泡泡。",
+        mixed: "锅里的水开始冒<strong class='text-secondary'>bubble</strong>，那些<strong class='text-secondary'>bubble</strong>越来越多，直到整个水面都布满了<strong class='text-secondary'>bubble</strong>。",
+        rap: "锅里热水冒<strong class='text-accent'>bubble</strong>，气泡升腾渐增多。直至水面全布满，沸腾时刻已到来。"
+      },
+      {
+        word: "worth",
+        phonetic: "/wɜːθ/",
+        partOfSpeech: "adj. 值得的 n. 价值；财产",
+        example: "This book is worth reading.",
+        exampleCn: "这本书值得一读。",
+        mixed: "这件艺术品的<strong class='text-secondary'>worth</strong>远超过它的价格，它<strong class='text-secondary'>worth</strong>我们仔细欣赏，因为其真正的<strong class='text-secondary'>worth</strong>在于创意。",
+        rap: "艺术品<strong class='text-accent'>worth</strong>细欣赏，价值远超其价格。真正<strong class='text-accent'>worth</strong>在创意，文化传承意义深。"
+      },
+      {
+        word: "respond",
+        phonetic: "/rɪˈspɒnd/",
+        partOfSpeech: "v. 回应；回答；作出反应",
+        example: "He didn't respond to my question.",
+        exampleCn: "他没有回应我的问题。",
+        mixed: "我发邮件后等他<strong class='text-secondary'>respond</strong>，他很快<strong class='text-secondary'>respond</strong>说会处理，这种及时<strong class='text-secondary'>respond</strong>让人安心。",
+        rap: "发出邮件等<strong class='text-accent'>respond</strong>，回复迅速效率高。及时沟通解疑虑，合作顺畅心情好。"
+      },
+      {
+        word: "last",
+        phonetic: "/lɑːst/",
+        partOfSpeech: "adj. 最后的 v. 持续 n. 最后",
+        example: "This is the last page of the book.",
+        exampleCn: "这是这本书的最后一页。",
+        mixed: "会议<strong class='text-secondary'>last</strong>了很久，直到<strong class='text-secondary'>last</strong>一分钟才结束，他做了<strong class='text-secondary'>last</strong>总结。",
+        rap: "会议<strong class='text-accent'>last</strong>时间长，最后一刻才收场。总结发言要点明，工作安排有方向。"
+      },
+      {
+        word: "certainty",
+        phonetic: "/ˈsɜːtənti/",
+        partOfSpeech: "n. 确定性；确实；必然的事",
+        example: "There is no certainty that it will be sunny tomorrow.",
+        exampleCn: "确定性无法保证明天是晴天。",
+        mixed: "我们可以说 with certainty​ 计划会成功，这种<strong class='text-secondary'>certainty</strong>基于充分准备，成功几乎是<strong class='text-secondary'>certainty</strong>。",
+        rap: "计划成功<strong class='text-accent'>certainty</strong>，充分准备是基础。信心十足向前行，目标达成在眼前。"
+      },
+      {
+        word: "auxiliary",
+        phonetic: "/ɔːɡˈziliəri/",
+        partOfSpeech: "adj. 辅助的 n. 辅助人员；辅助设备",
+        example: "The hospital has an auxiliary power supply for emergencies.",
+        exampleCn: "这家医院有一个用于紧急情况的辅助电源。",
+        mixed: "在主系统出现故障时，这台<strong class='text-secondary'>auxiliary</strong>设备会立即启动，作为关键的<strong class='text-secondary'>auxiliary</strong>支持，确保整个<strong class='text-secondary'>auxiliary</strong>备份流程无缝运行。",
+        rap: "主系统若故障，<strong class='text-accent'>auxiliary</strong>即刻启。备份流程稳，保障不停机"
+      }
+    ];
+    
+    // 当前单词索引
+    let currentIndex = 0;
+    
+    // DOM元素
+    const wordElement = document.getElementById('word');
+    const phoneticElement = document.getElementById('phonetic');
+    const partOfSpeechElement = document.getElementById('part-of-speech');
+    const exampleElement = document.getElementById('example-sentence');
+    const mixedElement = document.getElementById('mixed-sentence');
+    const rapElement = document.getElementById('rap-sentence');
+    const counterElement = document.getElementById('word-counter');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const infoBtn = document.getElementById('info-btn');
+    const infoModal = document.getElementById('info-modal');
+    const closeModal = document.getElementById('close-modal');
+    const gotItBtn = document.getElementById('got-it-btn');
+    const wordCard = document.getElementById('word-card');
+    
+    // 初始化逻辑已移至DOMContentLoaded事件监听器
+    
+    /* 更新单词卡片内容 - 优化版，减少闪烁 */
+    function updateWordCard(isInitialLoad = false) {
+      const wordData = vocabularyList[currentIndex];
+      
+      // 为了减少闪烁，我们不使用完全透明，而是使用更平滑的过渡效果
+      if (!isInitialLoad) {
+        // 只使用透明度变化，避免缩放带来的抖动，使用更短的过渡时间
+        wordCard.classList.add('transition-opacity', 'duration-200', 'opacity-80');
+      }
+      
+      // 不使用setTimeout延迟更新内容，这样可以减少闪烁
+      wordElement.textContent = wordData.word;
+      phoneticElement.textContent = wordData.phonetic;
+      // 将每个词性行包装在单独的span标签中，并为每个span添加圆角样式
+      const partsOfSpeech = wordData.partOfSpeech.split('\n').filter(part => part.trim());
+      partOfSpeechElement.innerHTML = partsOfSpeech.map(part => 
+        `<span class="inline-block bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium mb-1">${part}</span>`
+      ).join('');
+      exampleElement.textContent = wordData.example;
+      // 更新例句中文翻译，移除括号
+      const exampleTranslation = document.getElementById('example-translation');
+      exampleTranslation.textContent = wordData.exampleCn.replace(/[()]/g, '');
+      mixedElement.innerHTML = wordData.mixed;
+      rapElement.innerHTML = wordData.rap;
+      counterElement.textContent = `${currentIndex + 1}/${vocabularyList.length}`;
+      
+      // 更新按钮状态
+      prevBtn.disabled = currentIndex === 0;
+      
+      // 检查是否是最后一个单词
+      if (currentIndex === vocabularyList.length - 1) {
+        nextBtn.innerHTML = '返回<i class="fa fa-arrow-right ml-2"></i>';
+      } else {
+        nextBtn.innerHTML = '下一个<i class="fa fa-arrow-right ml-2"></i>';
+      }
+      
+      // 使用setTimeout来移除动画类，创建平滑的过渡效果
+      if (!isInitialLoad) {
+        setTimeout(() => {
+          wordCard.classList.remove('opacity-70');
+        }, 50); // 较短的延迟，让过渡更自然
+      }
+    }
+    
+    // 朗读单词
+    function speakWord() {
+      const word = vocabularyList[currentIndex].word;
+      speakText(word);
+    }
+    
+    // 朗读例句
+    function speakExample() {
+      const example = vocabularyList[currentIndex].example;
+      speakText(example);
+    }
+    
+    // 朗读洗脑记忆内容
+    function speakMixedSentence() {
+      const mixedSentence = document.getElementById('mixed-sentence').innerText;
+      // 优化中文语音效果，使用更好的参数配置
+      speakText(mixedSentence, 'zh-CN', true);
+    }
+    
+    // 朗读Rap记忆内容
+    function speakRapSentence() {
+      const rapSentence = document.getElementById('rap-sentence').innerText;
+      // 优化中文语音效果，使用更好的参数配置
+      speakText(rapSentence, 'zh-CN', true);
+    }
+    
+    // 文本朗读功能 - 增强版
+    function speakText(text, lang = 'en-US', optimizeVoice = false) {
+      // 停止任何正在进行的朗读
+      window.speechSynthesis.cancel();
+      
+      // 创建新的语音实例
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = 0.9; // 稍微放慢速度
+      
+      // 针对中文语音进行优化
+      if (lang === 'zh-CN' && optimizeVoice) {
+        // 尝试选择更好的语音合成器
+        const voices = window.speechSynthesis.getVoices();
+        // 优先选择带有'Google'、'Microsoft'等高质量语音
+        const preferredVoices = voices.filter(voice => 
+          (voice.lang === 'zh-CN' || voice.lang.startsWith('zh-')) &&
+          (voice.name.includes('Google') || voice.name.includes('Microsoft') || 
+           voice.name.includes('Ivy') || voice.name.includes('Zira') || 
+           voice.localService === false) // 通常云服务的语音质量更好
+        );
+        
+        if (preferredVoices.length > 0) {
+          utterance.voice = preferredVoices[0];
+        }
+        
+        // 调整语音参数以获得更自然的效果
+        utterance.pitch = 1.0; // 略微提升音调，使声音更活泼
+        utterance.volume = 1.0; // 确保音量适中
+        utterance.rate = 0.95; // 稍微调整语速，使中文朗读更自然
+      }
+      
+      // 播放语音
+      window.speechSynthesis.speak(utterance);
+    }
+    
+    // 预加载可用的语音列表
+    // 在页面加载时调用一次，确保在需要时可以获取到完整的语音列表
+    document.addEventListener('DOMContentLoaded', function() {
+      // 触发语音列表加载
+      window.speechSynthesis.getVoices();
+    });
+    
+    // 切换到上一个单词
+    function prevWord() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        updateWordCard(false); // 传入false表示是切换单词，添加动画效果
+      }
+    }
+    
+    // 切换到下一个单词或返回第一个单词
+    function nextWord() {
+      if (currentIndex < vocabularyList.length - 1) {
+        currentIndex++;
+      } else {
+        // 如果是最后一个单词，返回第一个
+        currentIndex = 0;
+      }
+      updateWordCard(false); // 传入false表示是切换单词，添加动画效果
+    }
+    
+    // 显示信息弹窗
+    function showInfoModal() {
+      infoModal.classList.remove('hidden');
+      // 添加动画效果
+      const modalContent = infoModal.querySelector('div');
+      modalContent.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modalContent.classList.remove('scale-95', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-100', 'transition-all', 'duration-300');
+      }, 10);
+    }
+    
+    // 隐藏信息弹窗
+    function hideInfoModal() {
+      const modalContent = infoModal.querySelector('div');
+      modalContent.classList.remove('scale-100', 'opacity-100');
+      modalContent.classList.add('scale-95', 'opacity-0', 'transition-all', 'duration-300');
+      
+      setTimeout(() => {
+        infoModal.classList.add('hidden');
+      }, 300);
+    }
+    
+    // 设置事件监听器
+    function setupEventListeners() {
+      prevBtn.addEventListener('click', prevWord);
+      nextBtn.addEventListener('click', nextWord);
+      infoBtn.addEventListener('click', showInfoModal);
+      closeModal.addEventListener('click', hideInfoModal);
+      gotItBtn.addEventListener('click', hideInfoModal);
+      
+      // 键盘导航
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') prevWord();
+        if (e.key === 'ArrowRight') nextWord();
+      });
+    }
+    
+    // 初始化应用
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
